@@ -1,0 +1,36 @@
+#!/bin/bash
+#SBATCH --job-name=make_wig_timecourse
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=3
+#SBATCH --mem-per-cpu=6G
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+
+# make a coverage file (.wig) for each time-course sample, plus a table of read counts
+
+module load bedtools2
+module list 2>&1            # record loaded modules + versions in the log
+
+# work inside the time-course folder, so the paths below can stay short
+cd /share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/timecourse
+
+# start an empty read-count table (no header line: DaPars2 can't read one)
+> dapars2/sequencing_depth.txt
+
+# loop over every time-course sample
+for ID in $(cat ../SRR_list_timecourse.txt)
+do
+  echo "Working on $ID"
+
+  # 1. coverage file: how many reads cover each stretch of the genome
+  bedtools genomecov -ibam bam/${ID}_Aligned.sortedByCoord.out.bam -bga -split -trackline > dapars2/wig/${ID}.wig
+
+  # 2. read count: take "Uniquely mapped reads number" from STAR's report card
+  depth=$(grep "Uniquely mapped reads number" bam/${ID}_Log.final.out | cut -f2)
+
+  # 3. add one row to the table: full path to wig file <tab> read count
+  echo -e "$PWD/dapars2/wig/${ID}.wig\t$depth" >> dapars2/sequencing_depth.txt
+done
+
+cat dapars2/sequencing_depth.txt

@@ -1,0 +1,72 @@
+#!/bin/bash
+#SBATCH --job-name=radar_timecourse
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=16         ## asked for 16 CPUs mainly to get more MEMORY (16 x 6 = 96 GB)
+#SBATCH --mem-per-cpu=6G           ## hILO_vs_PP ran out of memory with 48 GB (hILO BAMs are the largest)
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+
+# 1) index every BAM (RADAR needs the .bai "table of contents" file)
+# 2) make links with the names RADAR expects:  <sample>.input.bam / <sample>.m6A.bam
+# 3) run radar_timecourse.R
+
+module load samtools
+module load R/4.3.3          # same R as RStudio, so it finds RADAR
+module list 2>&1
+R --version | head -1
+
+# RADAR copies its data once per thread, so fewer threads = less memory.
+# 4 threads on 96 GB leaves plenty of room for the big hILO files.
+export RADAR_THREADS=4
+
+# tell R where your installed packages are
+export R_LIBS="$HOME/R/library:$HOME/R/x86_64-pc-linux-gnu-library/4.3"
+Rscript -e 'library(RADAR); cat("RADAR found:", as.character(packageVersion("RADAR")), "\n")' \
+  || { echo "RADAR not found - see the install steps"; exit 1; }
+
+project=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963
+links=$project/radar/bams
+
+# find a sample's BAM anywhere in the project folder (so the exact folder doesn't matter)
+find_bam () {
+  find $project -name "${1}_Aligned.sortedByCoord.out.bam" -not -path "*/radar/*" | head -n 1
+}
+mkdir -p $links
+
+# sample name : input SRR : IP SRR   (replicate 1 IP pairs with replicate 1 input)
+# Checked against the ENA sample titles (hPSC/DE/PP/hILO _m6A_ and _input_ rep1/rep2)
+pairs="hESC_1:SRR13320883:SRR13320881
+hESC_2:SRR13320884:SRR13320882
+DE_1:SRR13320887:SRR13320885
+DE_2:SRR13320888:SRR13320886
+PP_1:SRR13320891:SRR13320889
+PP_2:SRR13320892:SRR13320890
+hILO_1:SRR13320895:SRR13320893
+hILO_2:SRR13320896:SRR13320894"
+
+for line in $pairs
+do
+  IFS=: read name input ipid <<< "$line"
+  in_bam=$(find_bam $input)
+  ip_bam=$(find_bam $ipid)
+  echo "$name   input: $in_bam   IP: $ip_bam"
+  if [ -z "$in_bam" ] || [ -z "$ip_bam" ]; then echo "MISSING a BAM for $name ($input / $ipid)"; exit 1; fi
+
+  for f in $in_bam $ip_bam
+  do
+    if [ ! -f $f.bai ]; then echo "Indexing $f"; samtools index -@ $SLURM_CPUS_PER_TASK $f; fi
+  done
+
+  ln -sf $in_bam     $links/${name}.input.bam
+  ln -sf $in_bam.bai $links/${name}.input.bam.bai
+  ln -sf $ip_bam     $links/${name}.m6A.bam
+  ln -sf $ip_bam.bai $links/${name}.m6A.bam.bai
+done
+
+ls -l $links
+
+cd $project/radar
+Rscript $project/radar_timecourse.R
+
+echo "Done."

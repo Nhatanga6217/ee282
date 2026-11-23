@@ -1,0 +1,43 @@
+#!/bin/bash
+#SBATCH --job-name=dapars2_timecourse
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=8          ## 8 samples -> 8 CPUs
+#SBATCH --mem-per-cpu=6G           ## 8 x 6 = 48 GB
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+
+module load python
+module list 2>&1
+python3 --version
+
+dapars_dir=/share/crsp/lab/qiny3/nhatanga/tools/DaPars2
+work_dir=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/timecourse/dapars2
+anno=/share/crsp/lab/qiny3/nhatanga/reference/dapars2_annotation/hg38_3UTR_annotation.bed
+chr_list=/share/crsp/lab/qiny3/nhatanga/reference/dapars2_annotation/chrList.txt
+depth_file=$work_dir/sequencing_depth.txt
+
+cd $work_dir
+
+# DaPars2 needs the depth table WITHOUT a header line
+sed -i '/^wig\tdepth/d' $depth_file
+
+# wig files, same order as the depth file, joined with commas
+wig_list=$(cut -f1 $depth_file | paste -sd, -)
+
+cat > Dapars2_configure_file <<EOF2
+Annotated_3UTR=$anno
+Aligned_Wig_files=$wig_list
+Output_directory=$work_dir/output/
+Output_result_file=Ma_timecourse
+Coverage_threshold=10
+Num_Threads=$SLURM_CPUS_PER_TASK
+sequencing_depth_file=$depth_file
+EOF2
+
+echo "Settings file:"
+cat Dapars2_configure_file
+
+python3 $dapars_dir/src/DaPars2_Multi_Sample_Multi_Chr.py Dapars2_configure_file $chr_list
+
+echo "Done."

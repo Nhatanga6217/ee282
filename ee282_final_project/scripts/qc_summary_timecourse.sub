@@ -1,0 +1,50 @@
+#!/bin/bash
+# QC summary for the Ma time course: one row per sample, saved as a table.
+# Reads the small report files made by Trim Galore and STAR, so it is quick
+# and can run on the login node:   bash scripts/qc_summary_timecourse.sh
+# Run it after trimming, and again after STAR (STAR columns fill in then).
+
+#Where things are
+project=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963
+trimmed=$project/timecourse/trimmed
+bam=$project/timecourse/bam
+qc=$project/timecourse/qc
+mkdir -p $qc
+out=$qc/qc_summary_timecourse.tsv
+
+# small helper: pull the number after a label from a report file
+grab() { grep -m1 "$2" "$1" 2>/dev/null | sed 's/.*[:|][[:space:]]*//' | tr -d ',' ; }
+
+# header line (columns separated by tabs)
+echo -e "sample\treads_R1\treads_R2\tR1_with_adapters\tR1_bases_kept\tpairs_removed_too_short\tSTAR_input_reads\tuniquely_mapped_pct\tmulti_mapped_pct\tunmapped_too_short_pct\tcounts_unstranded\tcounts_forward\tcounts_reverse" > $out
+
+for ID in $(cat $project/SRR_list_timecourse.txt)
+do
+  r1=$trimmed/${ID}_1.fastq.gz_trimming_report.txt
+  r2=$trimmed/${ID}_2.fastq.gz_trimming_report.txt
+  log=$bam/${ID}_Log.final.out
+  genes=$bam/${ID}_ReadsPerGene.out.tab
+
+  reads1=$(grab $r1 "Total reads processed")
+  reads2=$(grab $r2 "Total reads processed")
+  adapt=$(grab $r1 "Reads with adapters" | grep -o "([^)]*)" | tr -d '()')
+  kept=$(grab $r1 "Total written (filtered)" | grep -o "([^)]*)" | tr -d '()')
+  removed=$(grep -m1 "sequence pairs removed" $r2 2>/dev/null | grep -o "([^)]*)$" | tr -d '()')
+
+  star_in=$(grab $log "Number of input reads")
+  uniq=$(grab $log "Uniquely mapped reads %")
+  multi=$(grab $log "% of reads mapped to multiple loci")
+  short=$(grab $log "% of reads unmapped: too short")
+
+  if [ -f $genes ]; then
+    strand=$(tail -n +5 $genes | awk '{a+=$2; b+=$3; c+=$4} END {print a"\t"b"\t"c}')
+  else
+    strand="NA\tNA\tNA"
+  fi
+
+  echo -e "$ID\t${reads1:-NA}\t${reads2:-NA}\t${adapt:-NA}\t${kept:-NA}\t${removed:-NA}\t${star_in:-NA}\t${uniq:-NA}\t${multi:-NA}\t${short:-NA}\t$strand" >> $out
+done
+
+echo "Saved: $out"
+column -t -s $'\t' $out 2>/dev/null || cat $out
+
