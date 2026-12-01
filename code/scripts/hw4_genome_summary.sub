@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# HW4 part 1: summarize the FlyBase genome split at 100 kb
+
+genome=data/raw/dmel-all-chromosome-r6.66.fasta.gz
+mkdir -p data/processed output/figures
+
+# split the genome into sequences <= 100 kb and > 100 kb
+bioawk -c fastx 'length($seq) <= 100000 { print ">"$name"\n"$seq }' $genome > data/processed/dmel_le100kb.fa
+bioawk -c fastx 'length($seq) >  100000 { print ">"$name"\n"$seq }' $genome > data/processed/dmel_gt100kb.fa
+
+for part in le100kb gt100kb; do
+  echo "== $part =="
+
+  # total nucleotides, Ns and sequences
+  faSize data/processed/dmel_${part}.fa | head -n 1
+
+  # length and GC of each sequence (for the histograms)
+  bioawk -c fastx '{ print length($seq) "\t" gc($seq) }' data/processed/dmel_${part}.fa > data/processed/dmel_${part}.len_gc.txt
+
+  # cumulative size, largest to smallest
+  cut -f 1 data/processed/dmel_${part}.len_gc.txt | sort -rn > data/processed/dmel_${part}.sizes.txt
+    Rscript code/scripts/hw4_plotCDF data/processed/dmel_${part}.sizes.txt output/figures/dmel_${part}_CDF.png
+done
