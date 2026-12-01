@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Homework 4: N50 and sequence lengths for my assembly and FlyBase's
+set -euo pipefail
+
+asm=data/processed/assembly/iso1.bp.p_ctg.fa
+ref=data/raw/dmel-all-chromosome-r6.66.fasta.gz
+out=data/processed/compare
+mkdir -p $out output/reports
+
+# FlyBase scaffolds (unzipped) and contigs (scaffolds split at runs of 10+ Ns)
+zcat $ref > $out/flybase_scaffolds.fa
+faSplitByN $out/flybase_scaffolds.fa $out/flybase_contigs.fa 10
+
+# Sequence lengths for each assembly, longest first
+bioawk -c fastx '{ print length($seq) }' $asm                    | sort -rn > $out/my_assembly_lengths.txt
+bioawk -c fastx '{ print length($seq) }' $out/flybase_contigs.fa   | sort -rn > $out/flybase_contig_lengths.txt
+bioawk -c fastx '{ print length($seq) }' $out/flybase_scaffolds.fa | sort -rn > $out/flybase_scaffold_lengths.txt
+
+# N50 for each
+for f in my_assembly flybase_contig flybase_scaffold; do
+  awk -v name=$f '{ len[NR] = $1; total += $1 }
+       END { for (i = 1; i <= NR; i++) { cum += len[i]
+             if (cum >= total / 2) { print name" N50: "len[i]; exit } } }' \
+      $out/${f}_lengths.txt
+done | tee output/reports/n50.txt
