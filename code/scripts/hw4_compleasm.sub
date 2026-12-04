@@ -1,0 +1,15 @@
+#!/bin/bash
+#SBATCH --job-name=compleasm
+#SBATCH -A ecoevo282_class
+#SBATCH -p standard
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=32G
+#SBATCH --time=04:00:00
+
+# HW4 part 3: compleasm on my assembly and the FlyBase genome
+cd ~/myrepos/ee282
+
+compleasm run -a data/processed/assembly/iso1.bp.p_ctg.fa -o data/processed/compleasm_iso1 -l diptera -L ~/compleasm_lineages -t 16
+
+zcat data/raw/dmel-all-chromosome-r6.66.fasta.gz > data/processed/dmel_r6.66.fa
+compleasm run -a data/processed/dmel_r6.66.fa -o data/processed/compleasm_flybase -l diptera -L ~/compleasm_lineages -t 16
