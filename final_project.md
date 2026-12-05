@@ -11,15 +11,15 @@ Most analyses of differentiation ask which genes are switched on. Transcripts ar
 processed after they are made, and one of those processing choices is alternative
 polyadenylation (APA): many genes carry more than one polyadenylation site in their 3′
 untranslated region (3′UTR), and the site used determines whether the transcript ends up with
-a short or a long 3′UTR. Because the choice lies downstream of the stop codon, the protein is
-unchanged; what changes is the regulatory sequence carried along with it. Longer 3′UTRs hold
-more binding sites for microRNAs and RNA-binding proteins, and can alter stability,
-localisation and translation (Berkovits and Mayr 2015).
+a short or a long 3′UTR. Because this choice happens after the stop codon, the protein stays the
+same. What changes is the regulatory sequence the transcript carries. Longer 3′UTRs hold more
+binding sites for microRNAs and RNA-binding proteins, and can change how stable a transcript
+is, where it goes in the cell, and how well it is translated (Berkovits and Mayr 2015).
 
-APA is not a passive consequence of differentiation. Depleting the cleavage factor NUDT21
+APA is not just a by-product of differentiation. Depleting the cleavage factor NUDT21
 redirects cell fate during reprogramming (Brumbaugh et al. 2018), and single-cell APA analysis
-of human embryonic stem cells differentiating toward definitive endoderm resolved
-subpopulations that expression alone did not (Gao et al. 2021). That study stops at definitive
+of human embryonic stem cells differentiating toward definitive endoderm picked out
+subpopulations that expression alone could not (Gao et al. 2021). That study stops at definitive
 endoderm. Pancreatic specification is the lineage relevant to generating replacement β-cells,
 which remain immature relative to adult islets (Hrvatin et al. 2014; Veres et al. 2019).
 Whether poly(A) site usage continues to change through that lineage has not been described.
@@ -60,8 +60,8 @@ with Trim Galore v0.6.6 in paired-end mode. Reads were aligned to GRCh38 with ST
 `--quantMode GeneCounts` so that per-gene counts were produced during alignment rather than in
 a separate step. Library strandedness was determined empirically by comparing the unstranded,
 forward- and reverse-stranded count columns of `ReadsPerGene.out.tab`; the reverse-stranded
-column was used throughout. Uniquely mapped read counts ranged from 13 to 44 million per
-sample, with unique mapping rates of 70–71% (hESC), 89–90% (DE, PP) and 77% (hILO).
+column was used throughout ([`code/scripts/qc_summary_timecourse.sub`](code/scripts/qc_summary_timecourse.sub)).
+Uniquely mapped read counts ranged from 13 to 44 million per sample, with unique mapping rates of 70–71% (hESC), 89–90% (DE, PP) and 77% (hILO).
 
 ### Differential expression
 
@@ -98,7 +98,11 @@ mean scaled expression of 20 cell-cycle genes.
 ### Differential m6A
 
 Differential methylation between consecutive stages was called with RADAR (Zhang et al. 2019)
-from the paired IP and input libraries at FDR < 0.1 and |log fold change| > 0.5. To separate
+from the paired IP and input libraries at FDR < 0.1 and |log fold change| > 0.5, using a
+transcript database built from the same GENCODE release
+([`code/scripts/build_txdb.sub`](code/scripts/build_txdb.sub),
+[`code/scripts/run_radar.sub`](code/scripts/run_radar.sub),
+[`code/scripts/radar_timecourse.R`](code/scripts/radar_timecourse.R)). To separate
 genuine methylation change from a coverage artefact, each significant 3′UTR was split at the
 DaPars2 proximal site into a **shared** segment, present in both isoforms, and an **extra**
 segment, present only in the long isoform, and significant bins were assigned to each
@@ -107,7 +111,7 @@ segment, present only in the long isoform, and significant bins were assigned to
 ### Visual inspection
 
 Per-replicate coverage tracks were generated with `bamCoverage` from deepTools v4.1.0
-(Ramírez et al. 2016) and inspected in IGV v2.19.8 (Robinson et al. 2011) alongside the DaPars2 proximal sites, the
+(Ramírez et al. 2016; [`code/scripts/make_bigwigs.sub`](code/scripts/make_bigwigs.sub)) and inspected in IGV v2.19.8 (Robinson et al. 2011) alongside the DaPars2 proximal sites, the
 measured 3′UTR intervals and poly(A) sites from PolyASite 2.0 (Herrmann et al. 2020). With
 tracks autoscaled independently, a candidate was counted as supported when coverage downstream
 of the proximal site changed in the predicted direction relative to coverage upstream, in both
@@ -241,7 +245,7 @@ below, showing that the coupling holds transcript by transcript and not only as 
 
 Thirty-six candidates were assembled by three routes: trajectory pattern (6 genes), ranked
 effect size after five filters (25 genes), and correlation with m6A (6 genes), with ZFAND6
-recovered by two routes (**Table 2**). The routes are complementary: the trajectory route finds
+recovered by two routes (**Table 2**; [`code/scripts/igv_pick_genes.R`](code/scripts/igv_pick_genes.R)). The routes are complementary: the trajectory route finds
 genes consistent across the whole time course or running against it, and so not attributable to
 proliferation; the ranked route finds the largest and most reproducible single changes
 independently of the global shift; and the m6A route admits genes moving in either direction,
@@ -286,34 +290,36 @@ is attributable to low-level transcriptional readthrough.
 
 ## Discussion
 
-Three results emerge. First, 3′UTR usage in this lineage is stage-specific and non-monotonic:
-lengthening into definitive endoderm, shortening into pancreatic progenitors, and lengthening
-again into islet-like organoids, with net lengthening across the course. Second, this is not a
-secondary consequence of changing gene expression, but it is inseparable from proliferation in
-a design with one division rate per stage. Third, m6A changes concentrate in the same regions
-APA acts upon and move in the same direction as length change, and three quarters of that
-association lies outside what a coverage artefact can generate.
+This analysis gives three main results. First, 3′UTR usage changes in a stage-specific way,
+and it does not move in one direction: 3′UTRs lengthen into definitive endoderm, shorten into
+pancreatic progenitors, and lengthen again into islet-like organoids, ending up longer than
+they started. Second, these length changes are not simply a side effect of genes turning on
+and off, but they cannot be separated from how fast the cells are dividing, because each stage
+has one division rate. Third, m6A changes sit in the same part of the transcript that APA acts
+on and move in the same direction as the length change, and three quarters of that overlap
+cannot be explained by the coverage artefact.
 
-The proliferation confound is the main limitation and shapes interpretation rather than
-undermining it. Rapidly dividing cells are known to favour short 3′UTRs, so a global shift that
-tracks division rate is expected. The genes that matter most are therefore those running
-*against* the global trend, since these cannot be attributed to proliferation. This motivated
-including trajectory-based selection alongside ranking by effect size.
+Proliferation is the main limitation. Fast-dividing cells are known to use short 3′UTRs, so a
+global shift that follows division rate is what would be expected. This does not make the
+result wrong, but it does change which genes are worth following up. The useful genes are the
+ones that run against the global trend, because those cannot be put down to proliferation.
+That is why candidate selection included a trajectory-based route and did not rank genes by
+effect size alone.
 
-Two further limitations should be stated. With two biological replicates per stage, inference
-rests on effect size and replicate consistency as much as on nominal significance, which is why
-replicate separation was imposed as an explicit filter and why every candidate was inspected
-visually. Separately, DaPars2 reports PDUI of 1.00 both when only the distal site is used and
-when no proximal site could be detected; these cases are visible as dense bands along the axes
-of the scatter panels and were excluded from the candidate ranking.
+There are two other limitations. With two replicates per stage there is limited statistical
+power, so the results rest on effect size and on whether the two replicates agree, as much as
+on the adjusted p-value. That is why replicate separation was used as an explicit filter and
+why every candidate was checked in IGV. Second, DaPars2 reports a PDUI of 1.00 both when only
+the distal site is used and when it could not find a proximal site at all. These transcripts
+show up as the dense bands along the edges of the scatter plots, and they were removed before
+candidates were ranked.
 
-The natural extensions are computational. The candidate list can be tested against the three
-further public differentiation datasets already processed in preliminary work, against
-proteomics, and against adult β-cell expression, since a change that reflects genuine
-maturation should move toward the isoform adult β-cells use. The direction question could be settled by
-running the same DaPars2 pipeline on published METTL3, METTL14 and VIRMA knockdown RNA-seq,
-which would test the Ke et al. (2015) and Yue et al. (2018) predictions directly, without
-generating new data.
+The next steps are all computational. The candidate list can be checked against three other
+public differentiation datasets that have already been processed, against proteomics, and
+against adult β-cell expression, since a change that reflects real maturation should move
+toward the isoform that adult β-cells use. The disagreement about direction between Ke et al.
+(2015) and Yue et al. (2018) could be settled by running the same DaPars2 pipeline on
+published METTL3, METTL14 and VIRMA knockdown RNA-seq, which would need no new data.
 
 ---
 
@@ -341,6 +347,7 @@ generating new data.
 │       ├── radar_timecourse.R          # RADAR analysis
 │       ├── m6a_vs_apa.R                # shared / extra segment classification
 │       ├── apa_v_DEG.R                 # 3′UTR direction against expression
+│       ├── make_bigwigs.sub            # coverage tracks for IGV
 │       ├── igv_pick_genes.R            # ranked candidate selection, Table 2
 │       └── make_figures.R              # Figures 1, 5 and 6
 ├── data/
