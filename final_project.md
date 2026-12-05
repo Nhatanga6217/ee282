@@ -42,8 +42,8 @@ change explained by gene expression, by the polyadenylation machinery, or by pro
 
 Raw reads for GSE163963 (Ma et al. 2022) were retrieved from the Sequence Read Archive with
 `prefetch` and `fasterq-dump` onto the UCI HPC3 cluster, driven by accession lists held in the
-repository (`code/scripts/download_sra_Ma.sub`, `download_sra_IP.sub`, with `SRR_list_timecourse.txt`
-and `SRR_list_IP.txt`). The series contains MeRIP-seq from
+repository ([`code/scripts/download_sra_Ma.sub`](code/scripts/download_sra_Ma.sub), [`code/scripts/download_sra_IP.sub`](code/scripts/download_sra_IP.sub),
+with [`code/scripts/SRR_list_timecourse.txt`](code/scripts/SRR_list_timecourse.txt) and [`code/scripts/SRR_list_IP.txt`](code/scripts/SRR_list_IP.txt)). The series contains MeRIP-seq from
 four stages — undifferentiated human embryonic stem cells (hESC), definitive endoderm (DE),
 pancreatic progenitors (PP) and islet-like organoids (hILO) — in two biological replicates per
 stage, each with an immunoprecipitated (IP) and an input library. Because the input libraries
@@ -53,7 +53,8 @@ transcripts, they were used for the APA analysis.
 ### Read processing
 
 All processing ran as SLURM array jobs so that the eight samples were handled by a single
-submission script (`code/scripts/trim_align.sub`). Adapters and low-quality bases were removed
+submission script ([`code/scripts/trim_ma.sub`](code/scripts/trim_ma.sub) for trimming,
+[`code/scripts/star_timecourse.sub`](code/scripts/star_timecourse.sub) and [`code/scripts/star_IP.sub`](code/scripts/star_IP.sub) for alignment). Adapters and low-quality bases were removed
 with Trim Galore v0.6.6 in paired-end mode. Reads were aligned to GRCh38 with STAR v2.7.10a
 (Dobin et al. 2013) using the GENCODE v50 annotation (Frankish et al. 2021), with
 `--quantMode GeneCounts` so that per-gene counts were produced during alignment rather than in
@@ -65,7 +66,7 @@ sample, with unique mapping rates of 70–71% (hESC), 89–90% (DE, PP) and 77% 
 ### Differential expression
 
 Counts were analysed with DESeq2 v1.42.0 (Love et al. 2014) in R
-(`code/scripts/deseq2_timecourse.R`). Genes were called differentially expressed at an adjusted
+([`code/scripts/deseq2_cluster.R`](code/scripts/deseq2_cluster.R)). Genes were called differentially expressed at an adjusted
 *P* < 0.05 and fold change ≥ 1.5. Normalised mean expression (`baseMean`) was retained for use
 as a coverage filter during candidate selection.
 
@@ -78,17 +79,18 @@ site. PDUI ranges from 0 (all short) to 1 (all long). A 3′UTR annotation was g
 same GENCODE release, per-sample coverage was supplied as wiggle files with sequencing depth,
 and DaPars2 was run jointly across all eight samples with a coverage threshold of 10, so that a
 single proximal site is estimated per 3′UTR from all samples together
-(`code/scripts/run_dapars2.sh`).
+([`code/scripts/make_wig_timecourse.sub`](code/scripts/make_wig_timecourse.sub),
+[`code/scripts/run_dapars2_timecourse.sub`](code/scripts/run_dapars2_timecourse.sub)).
 
 Differences in PDUI between stages were tested with limma (Ritchie et al. 2015), with
 Benjamini–Hochberg correction. Transcripts were called lengthened or shortened at adjusted
 *P* < 0.05 and |ΔPDUI| ≥ 0.1, where ΔPDUI is defined throughout as the later stage minus the
 earlier stage, so that positive values indicate lengthening
-(`code/scripts/dapars2_limma.R`).
+([`code/scripts/dapars2_limma.R`](code/scripts/dapars2_limma.R)).
 
 ### Covariate analyses
 
-Three potential confounders were tested (`code/scripts/apa_v_DEG.R`, `code/scripts/make_figures.R`): overlap between
+Three potential confounders were tested ([`code/scripts/apa_v_DEG.R`](code/scripts/apa_v_DEG.R), [`code/scripts/make_figures.R`](code/scripts/make_figures.R)): overlap between
 significant APA transcripts and differentially expressed genes; expression of core cleavage and
 polyadenylation factors (CPSF4, CSTF3, NUDT21, CPSF7); and a proliferation score computed as the
 mean scaled expression of 20 cell-cycle genes.
@@ -100,7 +102,7 @@ from the paired IP and input libraries at FDR < 0.1 and |log fold change| > 0.5.
 genuine methylation change from a coverage artefact, each significant 3′UTR was split at the
 DaPars2 proximal site into a **shared** segment, present in both isoforms, and an **extra**
 segment, present only in the long isoform, and significant bins were assigned to each
-(`code/scripts/m6A_vs_APA.R`).
+([`code/scripts/m6a_vs_apa.R`](code/scripts/m6a_vs_apa.R)).
 
 ### Visual inspection
 
