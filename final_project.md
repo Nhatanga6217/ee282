@@ -41,9 +41,11 @@ change explained by gene expression, by the polyadenylation machinery, or by pro
 ### Data acquisition
 
 Raw reads for GSE163963 (Ma et al. 2022) were retrieved from the Sequence Read Archive with
-`prefetch` and `fasterq-dump` onto the UCI HPC3 cluster, driven by accession lists held in the
-repository ([`code/scripts/download_sra_Ma.sub`](code/scripts/download_sra_Ma.sub), [`code/scripts/download_sra_IP.sub`](code/scripts/download_sra_IP.sub),
-with [`code/scripts/SRR_list_timecourse.txt`](code/scripts/SRR_list_timecourse.txt) and [`code/scripts/SRR_list_IP.txt`](code/scripts/SRR_list_IP.txt)). The series contains MeRIP-seq from
+`prefetch` and `fasterq-dump` onto the UCI HPC3 cluster
+([`code/scripts/download_sra_Ma.sub`](code/scripts/download_sra_Ma.sub) and
+[`code/scripts/download_sra_IP.sub`](code/scripts/download_sra_IP.sub)), reading the run
+accessions from [`code/scripts/SRR_list_timecourse.txt`](code/scripts/SRR_list_timecourse.txt)
+and [`code/scripts/SRR_list_IP.txt`](code/scripts/SRR_list_IP.txt). The series contains MeRIP-seq from
 four stages, undifferentiated human embryonic stem cells (hESC), definitive endoderm (DE),
 pancreatic progenitors (PP) and islet-like organoids (hILO), in two biological replicates per
 stage, each with an immunoprecipitated (IP) and an input library. Because the input libraries
@@ -52,9 +54,10 @@ transcripts, they were used for the APA analysis.
 
 ### Read processing
 
-All processing ran as SLURM array jobs so that the eight samples were handled by a single
-submission script ([`code/scripts/trim_ma.sub`](code/scripts/trim_ma.sub) for trimming,
-[`code/scripts/star_timecourse.sub`](code/scripts/star_timecourse.sub) and [`code/scripts/star_IP.sub`](code/scripts/star_IP.sub) for alignment). Adapters and low-quality bases were removed
+All processing ran as SLURM array jobs, so each step handled all eight samples from one
+submission: [`code/scripts/trim_ma.sub`](code/scripts/trim_ma.sub) for trimming, and
+[`code/scripts/star_timecourse.sub`](code/scripts/star_timecourse.sub) and
+[`code/scripts/star_IP.sub`](code/scripts/star_IP.sub) for alignment. Adapters and low-quality bases were removed
 with Trim Galore v0.6.6 in paired-end mode. Reads were aligned to GRCh38 with STAR v2.7.10a
 (Dobin et al. 2013) using the GENCODE v50 annotation (Frankish et al. 2021), with
 `--quantMode GeneCounts` so that per-gene counts were produced during alignment rather than in
@@ -90,10 +93,12 @@ earlier stage, so that positive values indicate lengthening
 
 ### Covariate analyses
 
-Three potential confounders were tested ([`code/scripts/apa_v_DEG.R`](code/scripts/apa_v_DEG.R), [`code/scripts/make_figures.R`](code/scripts/make_figures.R)): overlap between
-significant APA transcripts and differentially expressed genes; expression of core cleavage and
-polyadenylation factors (CPSF4, CSTF3, NUDT21, CPSF7); and a proliferation score computed as the
-mean scaled expression of 20 cell-cycle genes.
+Three potential confounders were tested. Overlap between significant APA transcripts and
+differentially expressed genes was assessed in
+[`code/scripts/apa_v_DEG.R`](code/scripts/apa_v_DEG.R). Expression of core cleavage and
+polyadenylation factors (CPSF4, CSTF3, NUDT21, CPSF7), and a proliferation score computed as
+the mean scaled expression of 20 cell-cycle genes, were both calculated in
+[`code/scripts/make_figures.R`](code/scripts/make_figures.R).
 
 ### Differential m6A
 
@@ -351,8 +356,8 @@ published METTL3, METTL14 and VIRMA knockdown RNA-seq, which would need no new d
 │       ├── igv_pick_genes.R            # ranked candidate selection, Table 2
 │       └── make_figures.R              # Figures 1, 5 and 6
 ├── data/
-│   ├── raw/                            # fastq, not tracked
-│   └── processed/                      # PDUI matrices, tested tables, RADAR output
+│   ├── raw/                            # fastq from SRA, not tracked
+│   └── processed/                      # ranked candidate list; large tables not tracked
 └── output/
     └── figures/
         ├── figure1.png                 # stage markers
