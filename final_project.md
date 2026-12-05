@@ -1,7 +1,7 @@
 # Alternative polyadenylation across human stem cell to islet differentiation
 
 **Neha Hatangadi**
-EE282 Final Project — Fall 2026
+EE282 Final Project, Fall 2026
 
 ---
 
@@ -20,9 +20,9 @@ APA is not a passive consequence of differentiation. Depleting the cleavage fact
 redirects cell fate during reprogramming (Brumbaugh et al. 2018), and single-cell APA analysis
 of human embryonic stem cells differentiating toward definitive endoderm resolved
 subpopulations that expression alone did not (Gao et al. 2021). That study stops at definitive
-endoderm. Whether poly(A) site usage continues to change through pancreatic specification —
-the lineage relevant to generating replacement β-cells, which remain immature relative to
-adult islets (Hrvatin et al. 2014; Veres et al. 2019) — has not been described.
+endoderm. Pancreatic specification is the lineage relevant to generating replacement β-cells,
+which remain immature relative to adult islets (Hrvatin et al. 2014; Veres et al. 2019).
+Whether poly(A) site usage continues to change through that lineage has not been described.
 
 A second post-transcriptional mark, N6-methyladenosine (m6A), concentrates near stop codons
 and in 3′UTRs, the same region in which APA acts, and published work disagrees about the
@@ -44,8 +44,8 @@ Raw reads for GSE163963 (Ma et al. 2022) were retrieved from the Sequence Read A
 `prefetch` and `fasterq-dump` onto the UCI HPC3 cluster, driven by accession lists held in the
 repository ([`code/scripts/download_sra_Ma.sub`](code/scripts/download_sra_Ma.sub), [`code/scripts/download_sra_IP.sub`](code/scripts/download_sra_IP.sub),
 with [`code/scripts/SRR_list_timecourse.txt`](code/scripts/SRR_list_timecourse.txt) and [`code/scripts/SRR_list_IP.txt`](code/scripts/SRR_list_IP.txt)). The series contains MeRIP-seq from
-four stages — undifferentiated human embryonic stem cells (hESC), definitive endoderm (DE),
-pancreatic progenitors (PP) and islet-like organoids (hILO) — in two biological replicates per
+four stages, undifferentiated human embryonic stem cells (hESC), definitive endoderm (DE),
+pancreatic progenitors (PP) and islet-like organoids (hILO), in two biological replicates per
 stage, each with an immunoprecipitated (IP) and an input library. Because the input libraries
 are conventional poly(A)-selected, paired-end RNA-seq with full-length coverage along
 transcripts, they were used for the APA analysis.
@@ -74,8 +74,8 @@ as a coverage filter during candidate selection.
 
 APA was quantified with DaPars2 (Xia et al. 2014; Feng et al. 2018), which models each 3′UTR as
 a two-isoform mixture separated by a predicted proximal poly(A) site and reports the Percentage
-of Distal poly(A) site Usage (PDUI) — the fraction of transcripts terminating at the distal
-site. PDUI ranges from 0 (all short) to 1 (all long). A 3′UTR annotation was generated from the
+of Distal poly(A) site Usage (PDUI), which is the fraction of transcripts terminating at the
+distal site. PDUI ranges from 0 (all short) to 1 (all long). A 3′UTR annotation was generated from the
 same GENCODE release, per-sample coverage was supplied as wiggle files with sequencing depth,
 and DaPars2 was run jointly across all eight samples with a coverage threshold of 10, so that a
 single proximal site is estimated per 3′UTR from all samples together
@@ -124,14 +124,14 @@ ordered the four stages with replicates clustering tightly (PC1 70%, PC2 16%), a
 closely matching the 66% and 18% reported in the original study (**Figures 1** and **2**).
 Between 40% and 50% of genes changed expression at each step.
 
-![Figure 1](output/figures/figure1.png)
+<img src="output/figures/figure1.png" width="760">
 
 **Figure 1.** Stage marker expression across differentiation. Reads per million from STAR gene
 counts, two replicates per stage, shaded by log₂(RPM + 1). Pluripotency markers are lost by DE,
 endoderm and pancreatic markers appear in sequence, and the hormone genes *INS* and *GCG* are
 restricted to hILO.
 
-![Figure 2](output/figures/figure2.png)
+<img src="output/figures/figure2.png" width="520">
 
 **Figure 2.** Principal component analysis of gene expression. Each point is one sample,
 coloured by stage. PC1 (70%) orders the four stages along the differentiation trajectory and
@@ -155,7 +155,7 @@ median.
 | hILO vs PP | 13,250 | 706 | 27 | +0.055 |
 | hILO vs hESC | 11,957 | 3,091 | 102 | +0.11 |
 
-![Figure 3](output/figures/figure3.png)
+<img src="output/figures/figure3.png" width="900">
 
 **Figure 3.** Average PDUI at each consecutive transition. Each point is a transcript; the
 dashed line is no change. Transcripts passing limma at adjusted *P* < 0.05 with |ΔPDUI| ≥ 0.1
@@ -163,38 +163,57 @@ are coloured red for lengthening and blue for shortening. Lengthening dominates 
 PP→hILO while shortening dominates DE→PP. The dense bands along the axes are transcripts at
 PDUI 0 or 1, where DaPars2 reports exclusive use of one site.
 
+Principal component analysis of the PDUI values alone separated the four stages, with
+replicates adjacent (**Figure 4**). PC1 accounted for 45.5% of the variance and ordered the
+samples hESC, PP, DE and hILO, the same order as median PDUI (0.31, 0.38, 0.44, 0.46), so the
+first component corresponds to overall 3'UTR length. 3'UTR usage therefore carries enough
+stage-specific information to distinguish the four populations on its own, although less
+sharply than expression does (PC1 70%, Figure 2).
+
+<img src="output/figures/figure4.png" width="500">
+
+**Figure 4.** Principal component analysis of samples using PDUI values. Each point is one
+sample, coloured by stage. Only transcripts with a PDUI in all eight samples were used, so the
+analysis is restricted to the better-expressed transcripts.
+
 ### The pattern is not explained by expression, but tracks proliferation
 
 Significant APA transcripts were no more likely to be differentially expressed (40–52% across
 comparisons) than genes generally (40–50%), and ΔPDUI showed little correlation with expression
 log fold change. Expression of the cleavage and polyadenylation factors fell at DE, rose at PP
-and fell again at hILO — the inverse of the median PDUI trajectory, consistent with more
-cleavage machinery favouring proximal site use. The proliferation score followed the same
+and fell again at hILO. This is the inverse of the median PDUI trajectory, consistent with
+more cleavage machinery favouring proximal site use. The proliferation score followed the same
 zig-zag, highest in hESC and lowest in hILO, and was strongly negatively correlated with median
-PDUI across the eight samples (**Figures 4** and **5**). Because each stage has a single
+PDUI across the eight samples (**Figures 5** and **6**). Because each stage has a single
 division rate, stage and proliferation cannot be separated in this design.
 
-![Figure 4](output/figures/figure4.png)
+<img src="output/figures/figure5.png" width="620">
 
-**Figure 4.** Expression of the cleavage and polyadenylation machinery relative to hESC
+**Figure 5.** Expression of the cleavage and polyadenylation machinery relative to hESC
 (DESeq2-normalized counts, mean of two replicates; 0 = unchanged, +1 = doubled). The machinery
-dips at DE, rises at PP and falls at hILO — the inverse of the median PDUI trajectory,
+dips at DE, rises at PP and falls at hILO, the inverse of the median PDUI trajectory,
 consistent with more cleavage machinery favouring use of the proximal site.
 
-![Figure 5](output/figures/figure5.png)
+<img src="output/figures/figure6.png" width="450">
 
-**Figure 5.** Proliferation score by stage, the mean *z* score of 20 cell-cycle genes. Highest
+**Figure 6.** Proliferation score by stage, the mean *z* score of 20 cell-cycle genes. Highest
 in hESC and lowest in hILO, following the same zig-zag as median PDUI in the opposite direction.
 
 ### m6A changes sit in 3′UTRs and track the direction of length change
 
 RADAR identified 37,176 changed regions in 8,094 genes (hESC→DE), 34,797 in 7,590 (DE→PP) and
 78,198 in 13,695 (PP→hILO). At every step, 62–65% of changes fell near the stop codon or within
-the 3′UTR — the region in which APA operates — against 8–9% in 5′UTRs, 16–17% in coding
-sequence and 11–12% in introns.
+the 3′UTR, the region in which APA operates, against 8–9% in 5′UTRs, 16–17% in coding
+sequence and 11–12% in introns (**Figure 7**).
+
+<img src="output/figures/figure7.png" width="640">
+
+**Figure 7.** Location of differentially methylated regions at each transition (RADAR,
+FDR < 0.1, |log₂FC| > 0.5), as a percentage of all changed regions. The near-stop and 3′UTR
+categories together account for 62–65% at every step.
 
 Among transcripts with a significant 3′UTR change, the direction of m6A change in the
-isoform-specific segment matched the direction of the length change (**Figure 6**): of those
+isoform-specific segment matched the direction of the length change (**Figure 8**): of those
 gaining m6A, 841 of 861 lengthened at hESC→DE and 411 of 418 at PP→hILO, while of those losing
 m6A, 253 of 281 shortened at DE→PP. Because lengthening dominates two of the three transitions,
 the informative contrast is between the two m6A groups rather than the composition of either
@@ -206,14 +225,14 @@ the extra segment, so the pull-down recovers more methylated material there even
 per molecule is unchanged. Critically, the artefact is directional: it can only produce a change
 in the **same direction** as the length change and only in the **extra** segment. Classifying
 every significant APA gene accordingly, 4,180 had an unambiguous direction of m6A change, of
-which 990 (24%) fell into the confounded category. The remaining 76% — opposite-direction
-changes, or changes within the shared segment — cannot be produced by coverage alone.
+which 990 (24%) fell into the confounded category. The remaining 76% are opposite-direction
+changes, or changes within the shared segment, and cannot be produced by coverage alone.
 
-![Figure 6](output/figures/figure6.png)
+<img src="output/figures/figure8.png" width="880">
 
-**Figure 6.** Direction of m6A change against direction of 3′UTR change. PDUI at each
+**Figure 8.** Direction of m6A change against direction of 3′UTR change. PDUI at each
 consecutive transition; grey, all tested transcripts; coloured, transcripts with a significant
-3′UTR change and a significant m6A change in the extra segment — red for more m6A, blue for
+3′UTR change and a significant m6A change in the extra segment, red for more m6A and blue for
 less. Points above the diagonal lengthened and points below shortened. At DE→PP, where the
 global trend is shortening, red points lie predominantly above the diagonal and blue points
 below, showing that the coupling holds transcript by transcript and not only as a global trend.
@@ -228,18 +247,31 @@ proliferation; the ranked route finds the largest and most reproducible single c
 independently of the global shift; and the m6A route admits genes moving in either direction,
 since m6A can stabilise or destabilise depending on the reader protein that binds.
 
-**Table 2.** Routes to the candidate list.
+**Table 2.** Routes to the candidate list. ZFAND6 was recovered by two routes, so the
+combined list is 36 unique genes.
 
-| Route | What it selects | Genes |
-|---|---|---|
-| Trajectory pattern (6) | long–short–long, matching the global pattern | CPE, HMGA2 |
-| | short–long–short, against the global pattern | NMT1, DCTN3 |
-| | change only at the final step | PDX1 (longer), NPHP3 (shorter) |
-| Ranked effect size (25) | strongest lengthening, hESC→hILO | ZFAND6, SKI, BASP1, EBPL, PLBD2, GPATCH2L, TSPYL4, HMGN3, ADCY1, HIPK2 |
-| | strongest shortening, hESC→hILO | ANKRD10, POLR2A, TUSC3, LONP1, PHLDB1 |
-| | strongest changes, PP→hILO | LEFTY1, KATNAL2, ECHDC3, H2AJ, PNP, EXOSC6, STX1A, KLHL26, RNF38, NFAT5 |
-| Correlation with m6A (6) | 3′UTR and m6A moving the same way | NUDT21, MAGT1 |
-| | 3′UTR and m6A moving opposite ways | ZFAND6, AGO1, TCF19, PPP2R3B |
+*(a) Trajectory pattern, 6 genes*
+
+| Pattern | Genes |
+|---|---|
+| Long–short–long, matching the global pattern | CPE, HMGA2 |
+| Short–long–short, against the global pattern | NMT1, DCTN3 |
+| Change only at the final step | PDX1 (longer), NPHP3 (shorter) |
+
+*(b) Ranked effect size, 25 genes*
+
+| Selection | Genes |
+|---|---|
+| Strongest lengthening, hESC to hILO | ZFAND6, SKI, BASP1, EBPL, PLBD2, GPATCH2L, TSPYL4, HMGN3, ADCY1, HIPK2 |
+| Strongest shortening, hESC to hILO | ANKRD10, POLR2A, TUSC3, LONP1, PHLDB1 |
+| Strongest changes, PP to hILO | LEFTY1, KATNAL2, ECHDC3, H2AJ, PNP, EXOSC6, STX1A, KLHL26, RNF38, NFAT5 |
+
+*(c) Correlation with m6A, 6 genes*
+
+| Relationship | Genes |
+|---|---|
+| 3′UTR and m6A moving the same way | NUDT21, MAGT1 |
+| 3′UTR and m6A moving opposite ways | ZFAND6, AGO1, TCF19, PPP2R3B |
 
 Ranked-route filters: adjusted *P* < 0.05; |ΔPDUI| ≥ 0.2; replicate separation ≥ 0.1;
 baseMean ≥ 100; small RNAs, readthrough transcripts and near-identical paralogues excluded.
@@ -248,8 +280,8 @@ separation.
 
 Coverage tracks for all 36 were inspected in IGV: 24 were supported in
 both replicates, 10 were unclear owing to low coverage at one or more stages, and two were
-excluded as artefacts — LONP1, whose annotated 3′UTR overlaps a convergent gene on the opposite
-strand, and PPP2R3B, whose apparent distal signal extended beyond the annotated 3′UTR end and
+excluded as artefacts. These were LONP1, whose annotated 3′UTR overlaps a convergent gene on
+the opposite strand, and PPP2R3B, whose apparent distal signal extended beyond the annotated 3′UTR end and
 is attributable to low-level transcriptional readthrough.
 
 ## Discussion
@@ -277,8 +309,8 @@ of the scatter panels and were excluded from the candidate ranking.
 
 The natural extensions are computational. The candidate list can be tested against the three
 further public differentiation datasets already processed in preliminary work, against
-proteomics, and against adult β-cell expression — a change that reflects genuine maturation
-should move toward the isoform adult β-cells use. The direction question could be settled by
+proteomics, and against adult β-cell expression, since a change that reflects genuine
+maturation should move toward the isoform adult β-cells use. The direction question could be settled by
 running the same DaPars2 pipeline on published METTL3, METTL14 and VIRMA knockdown RNA-seq,
 which would test the Ke et al. (2015) and Yue et al. (2018) predictions directly, without
 generating new data.
@@ -302,7 +334,7 @@ generating new data.
 │       ├── qc_summary_timecourse.sub   # alignment and QC summary
 │       ├── make_wig_timecourse.sub     # wiggle files for DaPars2
 │       ├── run_dapars2_timecourse.sub  # DaPars2, PDUI per transcript
-│       ├── dapars2_limma.R             # differential PDUI, Table 1, Figures 3 and 8
+│       ├── dapars2_limma.R             # differential PDUI, Table 1, Figures 3 and 4
 │       ├── deseq2_cluster.R            # differential expression and PCA, Figure 2
 │       ├── build_txdb.sub              # annotation database for RADAR
 │       ├── run_radar.sub               # RADAR, differential m6A
@@ -310,7 +342,7 @@ generating new data.
 │       ├── m6a_vs_apa.R                # shared / extra segment classification
 │       ├── apa_v_DEG.R                 # 3′UTR direction against expression
 │       ├── igv_pick_genes.R            # ranked candidate selection, Table 2
-│       └── make_figures.R              # Figures 1, 4 and 5
+│       └── make_figures.R              # Figures 1, 5 and 6
 ├── data/
 │   ├── raw/                            # fastq, not tracked
 │   └── processed/                      # PDUI matrices, tested tables, RADAR output
@@ -319,9 +351,11 @@ generating new data.
         ├── figure1.png                 # stage markers
         ├── figure2.png                 # PCA of expression
         ├── figure3.png                 # PDUI at each transition
-        ├── figure4.png                 # cleavage and polyadenylation machinery
-        ├── figure5.png                 # proliferation score
-        └── figure6.png                 # m6A direction against length direction
+        ├── figure4.png                 # PCA of PDUI
+        ├── figure5.png                 # cleavage and polyadenylation machinery
+        ├── figure6.png                 # proliferation score
+        ├── figure7.png                 # location of m6A changes
+        └── figure8.png                 # m6A direction against length direction
 ```
 
 ## References
