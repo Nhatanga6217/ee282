@@ -1,0 +1,31 @@
+#!/bin/bash
+#SBATCH --job-name=download_ma
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem-per-cpu=6G           ## 6 GB per CPU (8 x 6 = 48 GB)
+#SBATCH --tmp=100G                 ## 100 GB local scratch space
+#SBATCH --constraint=fastscratch   ## nodes with fast scratch
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/scripts/slurm_out/%x_%j.out
+
+# Download the 12 INPUT samples (no antibody) from Ma et al. 2022 (GSE163963 / PRJNA688421)
+# 8 paired-end (differentiation time course) + 4 single-end (PP WT vs ALKBH5 KO)
+
+module load sra-tools/3.0.0
+
+project=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963
+mkdir -p $project/fastq
+cd $TMPDIR
+
+for ID in $(cat $project/SRR_Acc_List.txt)
+do
+  echo "Working on $ID"
+  prefetch --max-size 50G $ID                    # download the .sra file
+  fasterq-dump ./$ID -e $SLURM_CPUS_PER_TASK --temp $TMPDIR --disk-limit-tmp 100G
+  gzip ${ID}*.fastq                              # compress
+  mv ${ID}*.fastq.gz $project/fastq/             # move to the project folder
+  rm -rf ./$ID                                   # free scratch space
+done
+
+ls -lh $project/fastq/

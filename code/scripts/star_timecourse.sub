@@ -1,0 +1,36 @@
+#!/bin/bash
+#SBATCH --job-name=star_timecourse
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem-per-cpu=6G           ## 8 x 6 = 48 GB; STAR needs ~32 GB for human
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+
+# Align the 8 time-course samples (paired-end) with STAR
+
+module load star
+
+ref=/share/crsp/lab/qiny3/nhatanga/reference
+project=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963
+mkdir -p $project/timecourse/bam
+
+for ID in $(cat $project/SRR_list_timecourse.txt)
+do
+  echo "Working on $ID"
+
+  STAR --runMode alignReads \
+    --runThreadN $SLURM_CPUS_PER_TASK \
+    --genomeDir $ref/star_index_human \
+    --sjdbGTFfile $ref/gencode.v50.primary_assembly.annotation.gtf \
+    --readFilesIn $project/timecourse/trimmed/${ID}_1_val_1.fq.gz $project/timecourse/trimmed/${ID}_2_val_2.fq.gz \
+    --readFilesCommand gunzip -c \
+    --quantMode GeneCounts \
+    --twopassMode Basic \
+    --outSAMtype BAM SortedByCoordinate \
+    --outSAMattributes All \
+    --outSAMunmapped Within \
+    --outFileNamePrefix $project/timecourse/bam/${ID}_
+done
+
+grep "Uniquely mapped reads %" $project/timecourse/bam/*_Log.final.out

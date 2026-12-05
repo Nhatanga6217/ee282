@@ -1,0 +1,39 @@
+#!/bin/bash
+#SBATCH --job-name=download_IP
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=4
+#SBATCH --mem-per-cpu=6G           ## 8 x 6 = 48 GB
+#SBATCH --tmp=200G                 ## IP files are bigger than the inputs (one is ~26 billion bases)
+#SBATCH --constraint=fastscratch   ## nodes with fast temporary disk
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+
+# Download the 8 m6A-IP samples (SYSY antibody) of the Ma 2022 time course, for RADAR.
+# Same steps as the input download; the FASTQ files go into the same fastq/ folder.
+
+module load sra-tools/3.0.0
+module list 2>&1
+
+project=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/scripts
+mkdir -p $project/fastq
+cd $TMPDIR
+
+for ID in $(cat $project/SRR_list_IP.txt)
+do
+  # skip a sample that is already downloaded (handy if the job has to be rerun)
+  if [ -f $project/fastq/${ID}_1.fastq.gz ]; then
+    echo "$ID already downloaded - skipping"
+    continue
+  fi
+
+  echo "Working on $ID  ($(date))"
+  prefetch --max-size 100G $ID
+  fasterq-dump ./$ID -e $SLURM_CPUS_PER_TASK --temp $TMPDIR --disk-limit-tmp 200G
+  gzip ${ID}*.fastq
+  mv ${ID}*.fastq.gz $project/fastq/
+  rm -rf ./$ID
+done
+
+ls -lh $project/fastq/ | grep -E "SRR133208(81|82|85|86|89|90|93|94)"
+echo "Done."

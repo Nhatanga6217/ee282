@@ -1,0 +1,70 @@
+#!/bin/bash
+#SBATCH --job-name=bigwigs
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH -N 1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem-per-cpu=3G           ## 8 x 3 = 24 GB is plenty
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+
+# Make small coverage files (bigWig) from the 8 INPUT and 8 m6A-IP BAMs, for IGV.
+#   - A BAM is every read (many GB). A bigWig is just "how many reads cover each
+#     10-nt window" (~100-300 MB), so it is quick to download and open in IGV.
+#   - CPM = counts per million reads, so samples with different sequencing depth
+#     can be compared on the same scale.
+#   - Then the 2 replicates of each stage are averaged -> 8 tracks:
+#     hESC/DE/PP/hILO _input  and  hESC/DE/PP/hILO _m6A
+#
+# ONE-TIME SETUP before the first run (in the HPC3 terminal):
+#   module load python
+#   pip install --user deeptools
+
+module load samtools
+module load python
+module list 2>&1
+export PATH=$HOME/.local/bin:$PATH        # where pip --user puts deeptools
+bamCoverage --version || { echo "deeptools not found - run the one-time setup"; exit 1; }
+
+project=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963
+out=$project/timecourse/igv
+mkdir -p $out
+
+# track name : replicate 1 : replicate 2 : folder with the BAMs
+#   *_input = all RNA (for 3'UTR length);  *_m6A = antibody pull-down (m6A IP)
+stages="hESC_input:SRR13320883:SRR13320884:timecourse/bam
+DE_input:SRR13320887:SRR13320888:timecourse/bam
+PP_input:SRR13320891:SRR13320892:timecourse/bam
+hILO_input:SRR13320895:SRR13320896:timecourse/bam
+hESC_m6A:SRR13320881:SRR13320882:IP/bam
+DE_m6A:SRR13320885:SRR13320886:IP/bam
+PP_m6A:SRR13320889:SRR13320890:IP/bam
+hILO_m6A:SRR13320893:SRR13320894:IP/bam"
+
+for line in $stages
+do
+  IFS=: read stage r1 r2 folder <<< "$line"
+  bam=$project/$folder
+  for ID in $r1 $r2
+  do
+    f=$bam/${ID}_Aligned.sortedByCoord.out.bam
+    [ -f $f.bai ] || samtools index -@ $SLURM_CPUS_PER_TASK $f      # BAM "table of contents"
+    if [ ! -f $out/${ID}.bw ]; then
+      echo "Coverage for $ID ($stage)  $(date)"
+      bamCoverage -b $f -o $out/${ID}.bw \
+        --normalizeUsing CPM --binSize 10 \
+        --minMappingQuality 255 \
+        -p $SLURM_CPUS_PER_TASK
+    fi
+  done
+
+  # average the two replicates into one track per stage
+  if command -v bigwigAverage > /dev/null; then
+    bigwigAverage -b $out/${r1}.bw $out/${r2}.bw -o $out/${stage}_mean.bw \
+      --binSize 10 -p $SLURM_CPUS_PER_TASK
+  else
+    echo "bigwigAverage not available - use the per-replicate files for $stage"
+  fi
+done
+
+ls -lh $out
+echo "Done."

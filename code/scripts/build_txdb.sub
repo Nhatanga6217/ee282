@@ -1,0 +1,17 @@
+#!/bin/bash
+#SBATCH --job-name=build_txdb
+#SBATCH -A qiny3_lab
+#SBATCH -p standard
+#SBATCH --cpus-per-task=4
+#SBATCH --mem-per-cpu=6G
+#SBATCH --output=/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/logs/%x_%j.out
+module load R/4.3.3
+export R_LIBS="$HOME/R/x86_64-pc-linux-gnu-library/4.3"
+Rscript -e '
+out <- "/share/crsp/lab/qiny3/nhatanga/SRA_files/Ma2022_GSE163963/timecourse/m6A_vs_APA"
+dir.create(out, showWarnings = FALSE)
+gtf <- "/share/crsp/lab/qiny3/nhatanga/reference/gencode.v50.primary_assembly.annotation.gtf"
+mk  <- if (requireNamespace("txdbmaker", quietly = TRUE)) txdbmaker::makeTxDbFromGFF else GenomicFeatures::makeTxDbFromGFF
+txdb <- mk(gtf, format = "gtf")
+AnnotationDbi::saveDb(txdb, file.path(out, "gencode_v50_txdb.sqlite"))
+cat("Saved\n")'
