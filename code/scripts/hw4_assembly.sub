@@ -1,0 +1,14 @@
+#!/bin/bash
+#SBATCH --job-name=hifiasm
+#SBATCH -A ecoevo282_class
+#SBATCH -p standard
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=64G
+#SBATCH --time=04:00:00
+
+# Assemble the iso-1 D. melanogaster genome from PacBio HiFi reads
+cd ~/myrepos/ee282/data/processed/assembly
+hifiasm -o iso1 -t 16 /share/fscratch/class-ecoevo282/ISO_HiFi_Shukla2025.fasta.gz
+
+# Convert the primary contigs from GFA to FASTA
+awk '/^S/ { print ">"$2"\n"$3 }' iso1.bp.p_ctg.gfa > iso1.bp.p_ctg.fa
